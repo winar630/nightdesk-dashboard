@@ -876,6 +876,10 @@ function fbLive(){
   es.addEventListener('patch', e => on(e, true));
   es.onerror = () => { if (es.readyState === 2) setTimeout(fbLive, 30000); };
 }
+// 11-30: 폰 브라우저가 며칠 전 탭을 그대로 살려 두면 옛 페이지가 계속 보인다 → 다시 화면에 나올 때 30분 넘게 묵었으면 새로 불러온다
+const PAGE_AT = Date.now();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - PAGE_AT > 30*60*1000) location.reload(); });
+window.addEventListener('pageshow', e => { if (e.persisted && Date.now() - PAGE_AT > 30*60*1000) location.reload(); });
 if (location.protocol.startsWith('http')) { refresh(); setInterval(refresh, 20000); fbLive(); }
 </script>
 </body>
