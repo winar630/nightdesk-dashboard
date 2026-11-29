@@ -834,7 +834,12 @@ function renderSel(){ renderReactor(D); renderTape(D); }
 const buyAmt = h => (h.weight_pct || 0) * (h.price ? (h.buy || h.price) / h.price : 1);   // 매수 금액 비중(평가 비중 × 매수가/현재가)
 function render(d){ const sc = D && D.holdings && D.holdings[sel] && D.holdings[sel].code;
   d.holdings = (d.holdings || []).slice().sort((a, b) => buyAmt(b) - buyAmt(a));   // 11-28: 매수(보유) 금액 큰 순
-  D = d; sel = Math.max(0, d.holdings.findIndex(h => h.code === sc)); if (sel >= d.holdings.length) sel = 0; renderTop(d); renderAgents(d); renderReactor(d); renderPnl(d); renderTape(d); renderLower(d); tick(); }
+  D = d; sel = Math.max(0, d.holdings.findIndex(h => h.code === sc)); if (sel >= d.holdings.length) sel = 0; [renderTop, renderAgents, renderReactor, renderPnl, renderTape, renderLower, tick].forEach(f => { try { f(d); } catch (e) { showErr(f.name, e); } }); }
+// 11-30: 한 부분 그리기가 실패해도(아이폰 사파리 등) 시계·새로고침·나머지 화면은 계속 돈다. 실패는 화면 아래에 작게 표시
+function showErr(where, e){ try { console.error(where, e); let b = document.getElementById('ndErr');
+  if (!b) { b = document.createElement('div'); b.id = 'ndErr'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;font:11px/1.4 var(--mono);color:#ffb4b4;background:rgba(40,0,0,.85);border:1px solid #a33;border-radius:8px;padding:6px 8px;white-space:pre-wrap;pointer-events:none'; document.body.appendChild(b); }
+  const line = `⚠ ${where}: ${e && e.message || e}`; if (!b.textContent.includes(line)) b.textContent = (b.textContent ? b.textContent + '\n' : '') + line; } catch (x) {} }
+addEventListener('error', e => showErr('script', e.error || e.message));
 $('mask').onclick = () => { masked = !masked; store.set('nd-mask', masked ? '1' : '0'); renderTop(D); renderPnl(D); };
 $('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('nd-theme2', root.dataset.theme); render(D); };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => render(D), 150); });
