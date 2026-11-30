@@ -533,8 +533,8 @@ function renderReactor(d){
   $('feedsR').innerHTML = FEED_RIGHT.map(id => FL.find(f => f.id === id)).filter(Boolean).map(fcard).join('');
   const rr = h.target > h.buy && h.buy > h.stop ? ((h.target - h.buy)/(h.buy - h.stop)).toFixed(1) : '–';
   const ch = (h.price/h.buy - 1)*100;
-  $('stats').innerHTML = [['보유', h.name], ['유형', ux(h.type) ? `<span style="font-weight:400">${esc(h.type)}</span>` : h.type], ['현재가', `<span class="${sgn(ch)}">${fmt(h.price)}</span>`], ['1차 목표', fmt(h.target1 || h.target)], [stopLbl(h), `<span class="${h.stop > h.buy ? 'up' : 'down'}">${fmt(h.stop)}</span>`], [rr === '–' ? '익절 단계' : '손익비 · 단계', rr === '–' ? esc(h.tp_stage || '–') : `${rr} · ${esc(h.tp_stage || '')}`]]
-    .map(([k,v]) => `<div><span>${k}</span><b>${k === '보유' || k === '유형' ? esc(v) : v}</b></div>`).join('');
+  $('stats').innerHTML = [['보유', h.name], ['유형', h.type], ['현재가', `<span class="${sgn(ch)}">${fmt(h.price)}</span>`], ['1차 목표', fmt(h.target1 || h.target)], [stopLbl(h), `<span class="${h.stop > h.buy ? 'up' : 'down'}">${fmt(h.stop)}</span>`], [rr === '–' ? '익절 단계' : '손익비 · 단계', rr === '–' ? esc(h.tp_stage || '–') : `${rr} · ${esc(h.tp_stage || '')}`]]
+    .map(([k,v]) => `<div><span>${k}</span><b${k === '유형' && ux(v) ? ' style="font-weight:400"' : ''}>${k === '보유' || k === '유형' ? esc(v) : v}</b></div>`).join('');
   if (h === EMPTY) $('stats').innerHTML = ['보유', '유형', '현재가', '1차 목표', '손절가', '단계'].map((k,i) => `<div><span>${k}</span><b>${i ? '—' : '보유 없음'}</b></div>`).join('');
   const core = $('core'); core.querySelectorAll('.node').forEach(e => e.remove());
   R.nodes = d.agents.map(a => { const el = document.createElement('div'), g = GROUP[a.id] || 'c5';
