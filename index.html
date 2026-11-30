@@ -38,6 +38,7 @@ body{margin:0}
 .cap .r{margin-left:auto;letter-spacing:.04em;text-transform:none;font-weight:500;color:var(--text-muted)}
 .mono{font-family:var(--mono)}.muted{color:var(--text-muted)}
 .up{color:var(--up)}.down{color:var(--down)}
+.chip.ux{font-weight:400}
 .chip{display:inline-flex;align-items:center;gap:4px;font:700 10px/1 var(--mono);padding:3px 6px;border-radius:5px;background:color-mix(in srgb,var(--k,var(--accent)) 14%,transparent);color:var(--k,var(--accent));white-space:nowrap}
 .btn{white-space:nowrap;font:12.3px var(--mono);background:var(--panel);color:var(--text-secondary);border:1px solid var(--border);border-radius:7px;padding:4px 9px;cursor:pointer}
 .btn:hover{color:var(--text-primary)}
@@ -441,6 +442,7 @@ const STATE = {active:'RUN',done:'DONE',idle:'IDLE',wait:'WAIT',error:'ALERT'};
 const TAG = {info:['INFO','--text-muted'],fill:['FILL','--good'],approve:['승인','--c5'],skip:['SKIP','--warning'],error:['ERR','--critical']};
 const TYPE_K = {'매수1':'c1','매수2':'c2','매수3':'c6'};
 const typeK = t => TYPE_K[(t || '').slice(0,3)] || 'c3';
+const ux = t => (t || '').startsWith('사용자') ? ' ux' : '';   // 11-30: '사용자 추가'는 일반체
 const kOfBot = name => 'var(--' + (GROUP[BOT_ID[name]] || 'c5') + ')';
 
 let D = EMBED, sel = 0, tab = 'd', masked = store.get('nd-mask') === '1', loadedAt = Date.now();
@@ -531,7 +533,7 @@ function renderReactor(d){
   $('feedsR').innerHTML = FEED_RIGHT.map(id => FL.find(f => f.id === id)).filter(Boolean).map(fcard).join('');
   const rr = h.target > h.buy && h.buy > h.stop ? ((h.target - h.buy)/(h.buy - h.stop)).toFixed(1) : '–';
   const ch = (h.price/h.buy - 1)*100;
-  $('stats').innerHTML = [['보유', h.name], ['유형', h.type], ['현재가', `<span class="${sgn(ch)}">${fmt(h.price)}</span>`], ['1차 목표', fmt(h.target1 || h.target)], [stopLbl(h), `<span class="${h.stop > h.buy ? 'up' : 'down'}">${fmt(h.stop)}</span>`], [rr === '–' ? '익절 단계' : '손익비 · 단계', rr === '–' ? esc(h.tp_stage || '–') : `${rr} · ${esc(h.tp_stage || '')}`]]
+  $('stats').innerHTML = [['보유', h.name], ['유형', ux(h.type) ? `<span style="font-weight:400">${esc(h.type)}</span>` : h.type], ['현재가', `<span class="${sgn(ch)}">${fmt(h.price)}</span>`], ['1차 목표', fmt(h.target1 || h.target)], [stopLbl(h), `<span class="${h.stop > h.buy ? 'up' : 'down'}">${fmt(h.stop)}</span>`], [rr === '–' ? '익절 단계' : '손익비 · 단계', rr === '–' ? esc(h.tp_stage || '–') : `${rr} · ${esc(h.tp_stage || '')}`]]
     .map(([k,v]) => `<div><span>${k}</span><b>${k === '보유' || k === '유형' ? esc(v) : v}</b></div>`).join('');
   if (h === EMPTY) $('stats').innerHTML = ['보유', '유형', '현재가', '1차 목표', '손절가', '단계'].map((k,i) => `<div><span>${k}</span><b>${i ? '—' : '보유 없음'}</b></div>`).join('');
   const core = $('core'); core.querySelectorAll('.node').forEach(e => e.remove());
@@ -546,7 +548,7 @@ function renderReactor(d){
   $('orbl').innerHTML = `DESK<small style="--k:var(--${GROUP[act?.id] || 'c3'})">${act ? esc(act.name) + ' 작동 중' : '대기'}</small>`;
   $('book').innerHTML = (d.holdings.length ? '' : '<div class="bk" style="cursor:default"><div class="s">보유 종목 없음 · 승인 대기 종목은 30분봉 추세 + 5분봉 타점을 기다립니다</div></div>') + d.holdings.map((x,i) => { const c = (x.price/x.buy - 1)*100, lo = x.stop, hi = x.target, p = v => Math.max(0, Math.min(100, (v-lo)/(hi-lo)*100));
     return `<div class="bk ${c > 0 ? 'bk-up' : c < 0 ? 'bk-down' : 'bk-flat'}" role="button" tabindex="0" aria-pressed="${i===sel}" data-i="${i}"><div class="h"><b>${esc(x.name)}</b><span class="c ${sgn(c)}">${pct(c)}</span></div>
-      <div class="s"><span><span class="chip" style="--k:var(--${typeK(x.type)})">${esc(x.type)}</span></span><span>${esc(x.tp_stage || '')}</span></div>
+      <div class="s"><span><span class="chip${ux(x.type)}" style="--k:var(--${ux(x.type) ? 'text-muted' : typeK(x.type)})">${esc(x.type)}</span></span><span>${esc(x.tp_stage || '')}</span></div>
       <div class="rng" title="${stopName(x)} ${fmt(lo)} · 매수 ${fmt(x.buy)} · 목표 ${fmt(hi)}"><u style="left:${p(x.buy)}%"></u>${x.target1 ? `<u style="left:${p(x.target1)}%;background:var(--up)"></u>` : ''}<i style="left:${p(x.price)}%;animation-delay:-${Date.now() % 3000}ms"></i></div>
       <div class="s" style="margin:4px 0 0"><span>${stopLbl(x)} ${fmt(lo)}</span><span>${fmt(x.price)}</span><span>2차 ${fmt(hi)}</span></div></div>`; }).join('')
     + `<div class="lim">${[['보유 종목', d.limits.holdings, d.limits.holdings_max, ''], ['당일 신규 매수', d.limits.daily_buy_used_pct, d.limits.daily_buy_max_pct, '%'], ['월 손실', d.limits.monthly_loss_pct, d.limits.monthly_loss_max_pct, '%']]
@@ -720,7 +722,7 @@ function renderTape(d){
   $('tks').querySelectorAll('.tk').forEach(b => b.onclick = () => { sel = +b.dataset.i; renderSel(); });
   $('tPx').textContent = fmt(h.price); $('tPx').className = 'px ' + sgn(h.day_change_pct);
   $('tCh').innerHTML = `<span class="${sgn(h.day_change_pct)}">${pct(h.day_change_pct)}</span>`;
-  $('tTy').innerHTML = `<span class="chip" style="--k:var(--${typeK(h.type)})">${esc(h.type)}</span>`;
+  $('tTy').innerHTML = `<span class="chip${ux(h.type)}" style="--k:var(--${typeK(h.type)})">${esc(h.type)}</span>`;
   $('tMeta').textContent = `${h.code} · ${h.sector} · 매수 ${fmt(h.buy)} · 진입 ${h.entry_date}`;
   document.querySelectorAll('.tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.t === tab); b.onclick = () => { tab = b.dataset.t; renderTape(D); }; });
   const H = narrow ? 260 : 300;
@@ -813,7 +815,7 @@ function renderLower(d){
   const sc = v => { if (v == null) return '<span class="muted">–</span>'; const a = Math.abs(v); return `<span class="sc" title="${v}">${[0,1,2].map(i => `<i class="${i < a ? (v < 0 ? 'neg' : 'on') : ''}"></i>`).join('')}</span>`; };
   $('cand').innerHTML = `<tr><th>종목</th><th>유형</th><th>매물</th><th>공시</th><th>합</th><th>자료</th><th>결과 · 토론</th></tr>` + C.map(c => { const out = c.result.startsWith('탈락');
     const rv = c.review && c.review !== '—' ? `<span class="chip" style="--k:var(${c.review === '유지' ? '--good' : '--warning'})">${esc(c.review)}</span>` : '';
-    return `<tr class="${out ? 'out' : ''}"><td class="nm">${esc(c.name.replace('샘플종목 ', ''))}</td><td><span class="chip" style="--k:var(--${typeK(c.type)})">${esc(c.type.slice(0,3))}</span></td><td>${sc(c.zone)}</td><td>${sc(c.news)}</td><td><b>${c.total ?? '–'}</b></td><td>${stChip(c.study)}</td><td style="white-space:normal">${esc(c.result)} ${rv}</td></tr>`; }).join('') + (C.length ? '' : `<tr><td colspan="7" class="muted" style="text-align:center;padding:14px">통과 종목 없음</td></tr>`);
+    return `<tr class="${out ? 'out' : ''}"><td class="nm">${esc(c.name.replace('샘플종목 ', ''))}</td><td><span class="chip${ux(c.type)}" style="--k:var(--${typeK(c.type)})">${esc(c.type.slice(0,3))}</span></td><td>${sc(c.zone)}</td><td>${sc(c.news)}</td><td><b>${c.total ?? '–'}</b></td><td>${stChip(c.study)}</td><td style="white-space:normal">${esc(c.result)} ${rv}</td></tr>`; }).join('') + (C.length ? '' : `<tr><td colspan="7" class="muted" style="text-align:center;padding:14px">통과 종목 없음</td></tr>`);
   drawGantt($('cG'), d.schedule || []);
   $('ord').innerHTML = d.orders.map(o => `<div><time>${esc(o.time)}</time><span>${esc(o.name)} · ${esc(o.side)} ${o.price ? fmt(o.price) : ''}</span><span class="chip" style="--k:var(${o.status === '체결' ? '--good' : '--warning'})">${esc(o.status)}</span></div>`).join('');
 }
