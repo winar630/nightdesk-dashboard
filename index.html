@@ -423,6 +423,8 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 const fmt = n => n == null ? '–' : Number(n).toLocaleString('ko-KR');
 const pct = (n, d=2) => (n > 0 ? '▲' : n < 0 ? '▼' : '') + Math.abs(n).toFixed(d) + '%';
 const stopName = h => h.stop_name || (h.stop === h.buy ? '본절가' : h.stop > h.buy ? '익절가' : '손절가');
+// 11-30: 본절가는 연한 녹색 글씨로 (잠금가·-1%가는 이름만)
+const stopLbl = h => { const n = stopName(h); return n === '본절가' ? `<span style="color:#86efac">${n}</span>` : n; };
 const sgn = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
@@ -529,7 +531,7 @@ function renderReactor(d){
   $('feedsR').innerHTML = FEED_RIGHT.map(id => FL.find(f => f.id === id)).filter(Boolean).map(fcard).join('');
   const rr = h.target > h.buy && h.buy > h.stop ? ((h.target - h.buy)/(h.buy - h.stop)).toFixed(1) : '–';
   const ch = (h.price/h.buy - 1)*100;
-  $('stats').innerHTML = [['보유', h.name], ['유형', h.type], ['현재가', `<span class="${sgn(ch)}">${fmt(h.price)}</span>`], ['1차 목표', fmt(h.target1 || h.target)], [stopName(h), `<span class="${h.stop > h.buy ? 'up' : 'down'}">${fmt(h.stop)}</span>`], [rr === '–' ? '익절 단계' : '손익비 · 단계', rr === '–' ? esc(h.tp_stage || '–') : `${rr} · ${esc(h.tp_stage || '')}`]]
+  $('stats').innerHTML = [['보유', h.name], ['유형', h.type], ['현재가', `<span class="${sgn(ch)}">${fmt(h.price)}</span>`], ['1차 목표', fmt(h.target1 || h.target)], [stopLbl(h), `<span class="${h.stop > h.buy ? 'up' : 'down'}">${fmt(h.stop)}</span>`], [rr === '–' ? '익절 단계' : '손익비 · 단계', rr === '–' ? esc(h.tp_stage || '–') : `${rr} · ${esc(h.tp_stage || '')}`]]
     .map(([k,v]) => `<div><span>${k}</span><b>${k === '보유' || k === '유형' ? esc(v) : v}</b></div>`).join('');
   if (h === EMPTY) $('stats').innerHTML = ['보유', '유형', '현재가', '1차 목표', '손절가', '단계'].map((k,i) => `<div><span>${k}</span><b>${i ? '—' : '보유 없음'}</b></div>`).join('');
   const core = $('core'); core.querySelectorAll('.node').forEach(e => e.remove());
@@ -546,7 +548,7 @@ function renderReactor(d){
     return `<div class="bk ${c > 0 ? 'bk-up' : c < 0 ? 'bk-down' : 'bk-flat'}" role="button" tabindex="0" aria-pressed="${i===sel}" data-i="${i}"><div class="h"><b>${esc(x.name)}</b><span class="c ${sgn(c)}">${pct(c)}</span></div>
       <div class="s"><span><span class="chip" style="--k:var(--${typeK(x.type)})">${esc(x.type)}</span></span><span>${esc(x.tp_stage || '')}</span></div>
       <div class="rng" title="${stopName(x)} ${fmt(lo)} · 매수 ${fmt(x.buy)} · 목표 ${fmt(hi)}"><u style="left:${p(x.buy)}%"></u>${x.target1 ? `<u style="left:${p(x.target1)}%;background:var(--up)"></u>` : ''}<i style="left:${p(x.price)}%;animation-delay:-${Date.now() % 3000}ms"></i></div>
-      <div class="s" style="margin:4px 0 0"><span>${stopName(x)} ${fmt(lo)}</span><span>${fmt(x.price)}</span><span>2차 ${fmt(hi)}</span></div></div>`; }).join('')
+      <div class="s" style="margin:4px 0 0"><span>${stopLbl(x)} ${fmt(lo)}</span><span>${fmt(x.price)}</span><span>2차 ${fmt(hi)}</span></div></div>`; }).join('')
     + `<div class="lim">${[['보유 종목', d.limits.holdings, d.limits.holdings_max, ''], ['당일 신규 매수', d.limits.daily_buy_used_pct, d.limits.daily_buy_max_pct, '%'], ['월 손실', d.limits.monthly_loss_pct, d.limits.monthly_loss_max_pct, '%']]
       .map(([k,v,m,u]) => { const r = v/m; return `<div><div class="r"><span>${k}</span><b>${v}${u} / ${m}${u}</b></div><div class="bar" style="--k:var(${r >= 1 ? '--critical' : r > .8 ? '--warning' : '--accent'})"><i style="width:${Math.min(100, r*100)}%"></i></div></div>`; }).join('')}</div>`;
   $('book').querySelectorAll('.bk').forEach(b => { const go = () => { sel = +b.dataset.i; renderSel(); }; b.onclick = go; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
