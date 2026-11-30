@@ -276,6 +276,8 @@ body{margin:0}
 .step .tx{font-size:12px;line-height:1.4}
 .step .tx .who{display:flex;gap:6px;align-items:center;margin-bottom:2px}
 .step .tx .who b{font:800 11px var(--mono);color:var(--k)}
+.candwrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+html,body{overflow-x:hidden}
 .cand{width:100%;border-collapse:collapse;font:11px var(--mono)}
 .cand th{font-size:10.3px;letter-spacing:.1em;color:var(--text-muted);text-align:left;font-weight:600;padding:0 4px 6px;text-transform:uppercase}
 .cand td{padding:6px 4px;border-top:1px solid var(--grid);vertical-align:middle;white-space:nowrap}
@@ -399,7 +401,7 @@ body{margin:0}
   </section>
   <section class="panel" id="screen" style="--k:var(--c2)">
     <div class="cap">Screen &amp; Debate <span class="sub">— 후보 심사</span><span class="r" id="cdr"></span></div>
-    <table class="cand" id="cand"></table>
+    <div class="candwrap"><table class="cand" id="cand"></table></div>
   </section>
   <section class="panel gantt" style="--k:var(--c5)">
     <div class="cap">Clock-to-Trade <span class="sub">— 하루 일정 · 오늘 주문</span><span class="r" id="gr"></span></div>
