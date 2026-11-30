@@ -451,9 +451,7 @@ function spark(arr, col, h=22, fill=true){
 }
 function nowKST(){
   // 예시 데이터일 때는 데이터 시각부터 흘러가는 시계를 쓴다
-  const S = new Date(D.session.start), real = Date.now();
-  const sameDay = new Date(real + 9*36e5).toISOString().slice(0,10) === new Date(S + 9*36e5).toISOString().slice(0,10);
-  return real;   // 11-28: 시계는 항상 실제 한국 시각(예전엔 데이터 날짜가 다르면 데이터 시각부터 흘렀음)
+  return Date.now();   // 11-30: 예전 비교 줄(Date 객체 + 숫자 → 문자열)이 아이폰 사파리에서 Invalid Date 오류를 내서 지움   // 11-28: 시계는 항상 실제 한국 시각(예전엔 데이터 날짜가 다르면 데이터 시각부터 흘렀음)
 }
 const hhmm = ms => new Date(ms + 9*36e5).toISOString().slice(11,19);
 
