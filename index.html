@@ -241,9 +241,9 @@ body{margin:0}
 /* P&L: 보유종목 표 ↔ 잔고 그래프 스위치 */
 .flip{position:relative;margin-top:10px;transition:height .3s}
 .flip .face{position:absolute;inset:0;transition:opacity .6s ease-in-out}
-.flip .face.hold{opacity:0;pointer-events:none}
-.flip.show-hold .face.hold{opacity:1;pointer-events:auto}
-.flip.show-hold .face.eq{opacity:0;pointer-events:none}
+.flip .face{opacity:0;pointer-events:none}
+.flip[data-p="0"] .face.hold,.flip[data-p="1"] .face.eq,.flip[data-p="2"] .face.sc{opacity:1;pointer-events:auto}
+.flip .face.sc .score{margin-top:0;max-height:100%}
 .flip .dots{position:absolute;right:0;top:-14px;display:flex;gap:4px}
 .flip .dots i{width:6px;height:6px;border-radius:50%;background:var(--border)}
 .flip .dots i.on{background:var(--text-secondary)}
@@ -378,12 +378,12 @@ html,body{overflow-x:hidden}
     <div class="cap">P&amp;L <span class="sub">— 한 계좌 · 12개 봇</span><span class="r" id="pnlr"></span></div>
     <div class="big" id="pBig">–</div>
     <div class="sb" id="pSub"></div>
-    <div class="flip" id="pFlip" style="height:150px"><div class="dots" id="pDots"></div>
+    <div class="flip" id="pFlip" data-p="0" style="height:150px"><div class="dots" id="pDots"></div>
       <div class="face eq"><div class="chart" id="cEq"><div class="tip"></div></div></div>
       <div class="face hold" id="pHold"></div>
+      <div class="face sc"><div class="score" id="pScore"></div></div>
     </div>
     <div class="boxes" id="pBox"></div>
-    <div class="score" id="pScore"></div>
     <div style="margin-top:10px"><div class="legend" id="mixL"></div><div class="mix" id="mix"></div></div>
   </section>
   <section class="panel tape" id="tape" style="--k:var(--c1)">
@@ -653,7 +653,7 @@ function renderPnl(d){
   $('mixL').innerHTML = '보유 유형 · ' + ks.map(k => `<span><i style="background:var(--${typeK(k)})"></i>${esc(k)} ${cnt[k]}</span>`).join('');
   $('mix').innerHTML = ks.map(k => `<i style="flex:${cnt[k]};background:var(--${typeK(k)})"></i>`).join('');
 }
-/* 보유종목 표(비율만: 매수단가·현재가·비중·손익%) ↔ 그래프, 3초마다 전환. 마우스 올리면 멈춤 */
+/* 12-01: 보유종목 표 → 손익 그래프 → 일별 실현손익, 4초마다 차례로. 마우스 올리면 멈춤, 클릭하면 다음 */
 let flipT = null, flipHold = false;
 function renderHold(d){
   // 11-30: SCORE 보드 — 날짜별 매도분 매수금액·매도금액·손익·손익률(수수료·세금 빼기 전), 맨 위 누적
@@ -661,16 +661,24 @@ function renderHold(d){
   $('pScore').innerHTML = SC.length ? `<table class="htab"><thead><tr><th>날짜</th><th>매수금액</th><th>매도금액</th><th>실현손익</th><th>손익률</th></tr></thead><tbody>${
     SC.map((r, i) => { const z = !r.buy; return `<tr${i === 0 ? ' style="font-weight:700;color:var(--text-primary)"' : ''}><td>${esc(r.day)}</td><td>${z ? '–' : fmt(r.buy)}</td><td>${z ? '–' : fmt(r.sell)}</td><td class="${z ? '' : sgn(r.pnl)}">${z ? '–' : (r.pnl > 0 ? '+' : '') + fmt(r.pnl)}</td><td class="${z ? '' : sgn(r.pct)}">${z || r.pct == null ? '–' : pct(r.pct)}</td></tr>`; }).join('')}</tbody></table>` : '';
   scoreDrag(); const H = d.holdings || [], F = $('pFlip');
-  if (!H.length){ F.classList.remove('show-hold'); F.style.height = '150px'; $('pDots').innerHTML = ''; clearInterval(flipT); flipT = null; return; }
-  const rows = H.map(h => { const r = (h.price / h.buy - 1) * 100;
-    return `<tr><td title="${esc(h.name)}">${esc(h.name)}</td><td>${fmt(h.buy)}</td><td>${fmt(h.price)}</td><td>${h.weight_pct != null ? h.weight_pct.toFixed(1) + '%' : '–'}</td><td class="${sgn(r)}">${pct(r)}</td></tr>`; }).join('');
-  const tw = H.reduce((a, h) => a + (h.weight_pct || 0), 0), tr = H.reduce((a, h) => a + (h.weight_pct || 0) * (h.price / h.buy - 1) * 100, 0) / (tw || 1);
-  $('pHold').innerHTML = `<table class="htab"><thead><tr><th>보유 ${H.length}</th><th>매수단가</th><th>현재가</th><th>비중</th><th>손익</th></tr></thead><tbody>${rows}</tbody>`
-    + `<tfoot><tr><td>합계</td><td></td><td></td><td>${tw.toFixed(1)}%</td><td class="${sgn(tr)}">${pct(tr)}</td></tr></tfoot></table>`;
-  F.style.height = Math.max(150, 26 + (H.length + 1) * 21) + 'px';
-  $('pDots').innerHTML = '<i></i><i></i>'; dotsFlip();
-  if (!flipT) flipT = setInterval(() => { if (!flipHold && !document.hidden) { F.classList.toggle('show-hold'); dotsFlip(); if (F.classList.contains('show-hold')) flyPrices(); } }, 3000);
+  if (H.length){
+    const rows = H.map(h => { const r = (h.price / h.buy - 1) * 100;
+      return `<tr><td title="${esc(h.name)}">${esc(h.name)}</td><td>${fmt(h.buy)}</td><td>${fmt(h.price)}</td><td>${h.weight_pct != null ? h.weight_pct.toFixed(1) + '%' : '–'}</td><td class="${sgn(r)}">${pct(r)}</td></tr>`; }).join('');
+    const tw = H.reduce((a, h) => a + (h.weight_pct || 0), 0), tr = H.reduce((a, h) => a + (h.weight_pct || 0) * (h.price / h.buy - 1) * 100, 0) / (tw || 1);
+    $('pHold').innerHTML = `<table class="htab"><thead><tr><th>보유 ${H.length}</th><th>매수단가</th><th>현재가</th><th>비중</th><th>손익</th></tr></thead><tbody>${rows}</tbody>`
+      + `<tfoot><tr><td>합계</td><td></td><td></td><td>${tw.toFixed(1)}%</td><td class="${sgn(tr)}">${pct(tr)}</td></tr></tfoot></table>`;
+  } else $('pHold').innerHTML = '';
+  // 12-01: 세 면을 차례로 — 보유종목 → 손익 그래프 → 일별 실현손익 (보유가 없으면 그래프·실현손익만)
+  PAGES = [H.length ? 0 : null, 1, SC.length ? 2 : null].filter(x => x != null);
+  PH = {0: Math.max(150, 26 + (H.length + 1) * 21), 1: 150, 2: Math.max(150, Math.min(256, 26 + SC.length * 21))};
+  if (!PAGES.includes(+F.dataset.p)) F.dataset.p = PAGES[0];
+  setPage(+F.dataset.p, false);
+  if (!flipT) flipT = setInterval(() => { if (!flipHold && !document.hidden && PAGES.length > 1) setPage(PAGES[(PAGES.indexOf(+$('pFlip').dataset.p) + 1) % PAGES.length]); }, 4000);
 }
+let PAGES = [1], PH = {0: 150, 1: 150, 2: 150};
+function setPage(p, fly = true){ const F = $('pFlip'); F.dataset.p = p; F.style.height = PH[p] + 'px';
+  $('pDots').innerHTML = PAGES.length > 1 ? PAGES.map(k => `<i class="${k === p ? 'on' : ''}"></i>`).join('') : '';
+  if (p === 0 && fly) flyPrices(); }
 // 보유 표가 다시 나타날 때: 표의 현재가 → THE REACTOR 종목 카드의 현재가 점으로 섬광이 날아가 안착
 function flyPrices(){
   if (RM || document.hidden) return;
@@ -698,10 +706,9 @@ function scoreDrag(){ const el = $('pScore'); if (el.dataset.drag) return; el.da
   el.addEventListener('mousedown', e => { on = true; y0 = e.clientY; s0 = el.scrollTop; el.classList.add('drag'); e.preventDefault(); });
   addEventListener('mousemove', e => { if (on) el.scrollTop = s0 - (e.clientY - y0); });
   addEventListener('mouseup', () => { on = false; el.classList.remove('drag'); }); }
-function dotsFlip(){ const on = $('pFlip').classList.contains('show-hold'); $('pDots').querySelectorAll('i').forEach((x, k) => x.classList.toggle('on', on ? k === 1 : k === 0)); }
 $('pFlip').addEventListener('mouseenter', () => flipHold = true);
 $('pFlip').addEventListener('mouseleave', () => flipHold = false);
-$('pFlip').addEventListener('click', () => { $('pFlip').classList.toggle('show-hold'); dotsFlip(); if ($('pFlip').classList.contains('show-hold')) flyPrices(); });
+$('pFlip').addEventListener('click', e => { if (e.target.closest('#pScore')) return; if (PAGES.length > 1) setPage(PAGES[(PAGES.indexOf(+$('pFlip').dataset.p) + 1) % PAGES.length]); });   // 실현손익 면은 끌어서 보므로 클릭으로 넘기지 않음
 
 function drawEquity(box, P){
   box.querySelector('svg')?.remove();
