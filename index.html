@@ -277,6 +277,10 @@ body{margin:0}
 .step .tx{font-size:12px;line-height:1.4}
 .step .tx .who{display:flex;gap:6px;align-items:center;margin-bottom:2px}
 .step .tx .who b{font:800 11px var(--mono);color:var(--k)}
+.score{margin-top:10px;max-height:256px;overflow:auto;-webkit-overflow-scrolling:touch;cursor:grab;overscroll-behavior:contain}
+.score.drag{cursor:grabbing;user-select:none}
+.score thead th{position:sticky;top:0;background:var(--panel);z-index:2}
+.score tbody tr:first-child td{position:sticky;top:22px;background:var(--panel);z-index:1}
 .candwrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 html,body{overflow-x:hidden}
 .cand{width:100%;border-collapse:collapse;font:11px var(--mono)}
@@ -379,6 +383,7 @@ html,body{overflow-x:hidden}
       <div class="face hold" id="pHold"></div>
     </div>
     <div class="boxes" id="pBox"></div>
+    <div class="score" id="pScore"></div>
     <div style="margin-top:10px"><div class="legend" id="mixL"></div><div class="mix" id="mix"></div></div>
   </section>
   <section class="panel tape" id="tape" style="--k:var(--c1)">
@@ -651,7 +656,11 @@ function renderPnl(d){
 /* 보유종목 표(비율만: 매수단가·현재가·비중·손익%) ↔ 그래프, 3초마다 전환. 마우스 올리면 멈춤 */
 let flipT = null, flipHold = false;
 function renderHold(d){
-  const H = d.holdings || [], F = $('pFlip');
+  // 11-30: SCORE 보드 — 날짜별 매도분 매수금액·매도금액·손익·손익률(수수료·세금 빼기 전), 맨 위 누적
+  const SC = d.score || [];
+  $('pScore').innerHTML = SC.length ? `<table class="htab"><thead><tr><th>실현</th><th>매수금액</th><th>매도금액</th><th>손익</th><th>손익률</th></tr></thead><tbody>${
+    SC.map((r, i) => { const z = !r.buy; return `<tr${i === 0 ? ' style="font-weight:700;color:var(--text-primary)"' : ''}><td>${esc(r.day)}</td><td>${z ? '–' : fmt(r.buy)}</td><td>${z ? '–' : fmt(r.sell)}</td><td class="${z ? '' : sgn(r.pnl)}">${z ? '–' : (r.pnl > 0 ? '+' : '') + fmt(r.pnl)}</td><td class="${z ? '' : sgn(r.pct)}">${z || r.pct == null ? '–' : pct(r.pct)}</td></tr>`; }).join('')}</tbody></table>` : '';
+  scoreDrag(); const H = d.holdings || [], F = $('pFlip');
   if (!H.length){ F.classList.remove('show-hold'); F.style.height = '150px'; $('pDots').innerHTML = ''; clearInterval(flipT); flipT = null; return; }
   const rows = H.map(h => { const r = (h.price / h.buy - 1) * 100;
     return `<tr><td title="${esc(h.name)}">${esc(h.name)}</td><td>${fmt(h.buy)}</td><td>${fmt(h.price)}</td><td>${h.weight_pct != null ? h.weight_pct.toFixed(1) + '%' : '–'}</td><td class="${sgn(r)}">${pct(r)}</td></tr>`; }).join('');
@@ -684,6 +693,11 @@ function flyPrices(){
     });
   }, 380);
 }
+// 11-30: SCORE 보드 — 마우스로 끌어서 10일 넘는 날짜를 본다(터치·휠은 기본 스크롤)
+function scoreDrag(){ const el = $('pScore'); if (el.dataset.drag) return; el.dataset.drag = 1; let y0 = 0, s0 = 0, on = false;
+  el.addEventListener('mousedown', e => { on = true; y0 = e.clientY; s0 = el.scrollTop; el.classList.add('drag'); e.preventDefault(); });
+  addEventListener('mousemove', e => { if (on) el.scrollTop = s0 - (e.clientY - y0); });
+  addEventListener('mouseup', () => { on = false; el.classList.remove('drag'); }); }
 function dotsFlip(){ const on = $('pFlip').classList.contains('show-hold'); $('pDots').querySelectorAll('i').forEach((x, k) => x.classList.toggle('on', on ? k === 1 : k === 0)); }
 $('pFlip').addEventListener('mouseenter', () => flipHold = true);
 $('pFlip').addEventListener('mouseleave', () => flipHold = false);
