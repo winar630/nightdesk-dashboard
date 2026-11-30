@@ -658,7 +658,7 @@ let flipT = null, flipHold = false;
 function renderHold(d){
   // 11-30: SCORE 보드 — 날짜별 매도분 매수금액·매도금액·손익·손익률(수수료·세금 빼기 전), 맨 위 누적
   const SC = d.score || [];
-  $('pScore').innerHTML = SC.length ? `<table class="htab"><thead><tr><th>실현</th><th>매수금액</th><th>매도금액</th><th>손익</th><th>손익률</th></tr></thead><tbody>${
+  $('pScore').innerHTML = SC.length ? `<table class="htab"><thead><tr><th>날짜</th><th>매수금액</th><th>매도금액</th><th>실현손익</th><th>손익률</th></tr></thead><tbody>${
     SC.map((r, i) => { const z = !r.buy; return `<tr${i === 0 ? ' style="font-weight:700;color:var(--text-primary)"' : ''}><td>${esc(r.day)}</td><td>${z ? '–' : fmt(r.buy)}</td><td>${z ? '–' : fmt(r.sell)}</td><td class="${z ? '' : sgn(r.pnl)}">${z ? '–' : (r.pnl > 0 ? '+' : '') + fmt(r.pnl)}</td><td class="${z ? '' : sgn(r.pct)}">${z || r.pct == null ? '–' : pct(r.pct)}</td></tr>`; }).join('')}</tbody></table>` : '';
   scoreDrag(); const H = d.holdings || [], F = $('pFlip');
   if (!H.length){ F.classList.remove('show-hold'); F.style.height = '150px'; $('pDots').innerHTML = ''; clearInterval(flipT); flipT = null; return; }
