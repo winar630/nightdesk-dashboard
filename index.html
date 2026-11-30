@@ -806,8 +806,10 @@ function renderLower(d){
   $('trr').textContent = `${d.log.length}단계 · 체결 ${fills}`;
   $('trc').innerHTML = d.log.map(l => { const t = TAG[l.level] || [l.level, '--text-muted'];
     return `<div class="step" style="--k:${kOfBot(l.bot)}"><time>${esc(l.time)}</time><span class="pin"></span><div class="tx"><div class="who"><b>${esc(l.bot)}</b><span class="chip" style="--k:var(${t[1]})">${esc(t[0])}</span></div>${esc(l.text)}</div></div>`; }).join('');
-  const C = d.candidates.filter(c => !c.result.startsWith('탈락')), pass = C.length;   // 탈락 종목은 표에서 뺀다(사유는 텔레그램 리포트)
-  $('cdr').textContent = `후보 ${d.candidates.length}개 중 ${pass}개 통과`;
+  // 11-30 사용자 결정: 내가 승인한 종목만 — 승인된 주문안 + 이미 승인돼 대기 중인 주문(승인 전·탈락 종목은 텔레그램 리포트에서 본다)
+  const C = d.candidates.filter(c => c.result.includes('승인됨') || c.result.startsWith('대기'));
+  const nA = C.filter(c => c.result.includes('승인됨')).length;
+  $('cdr').textContent = `승인 ${C.length}종목 (새 주문안 ${nA} · 대기 ${C.length - nA}) · 후보 ${d.candidates.length}`;
   const sc = v => { if (v == null) return '<span class="muted">–</span>'; const a = Math.abs(v); return `<span class="sc" title="${v}">${[0,1,2].map(i => `<i class="${i < a ? (v < 0 ? 'neg' : 'on') : ''}"></i>`).join('')}</span>`; };
   $('cand').innerHTML = `<tr><th>종목</th><th>유형</th><th>매물</th><th>공시</th><th>합</th><th>자료</th><th>결과 · 토론</th></tr>` + C.map(c => { const out = c.result.startsWith('탈락');
     const rv = c.review && c.review !== '—' ? `<span class="chip" style="--k:var(${c.review === '유지' ? '--good' : '--warning'})">${esc(c.review)}</span>` : '';
