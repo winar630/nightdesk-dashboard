@@ -423,8 +423,8 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 const fmt = n => n == null ? '–' : Number(n).toLocaleString('ko-KR');
 const pct = (n, d=2) => (n > 0 ? '▲' : n < 0 ? '▼' : '') + Math.abs(n).toFixed(d) + '%';
 const stopName = h => h.stop_name || (h.stop === h.buy ? '본절가' : h.stop > h.buy ? '익절가' : '손절가');
-// 11-30: 본절가는 연한 녹색 글씨로 (잠금가·-1%가는 이름만)
-const stopLbl = h => { const n = stopName(h); return n === '본절가' ? `<span style="color:#86efac">${n}</span>` : n; };
+// 11-30: 본절가·잠금가·익절가는 연한 녹색 글씨로 (-1%가·손절가는 그대로)
+const stopLbl = h => { const n = stopName(h); return ['본절가','잠금가','익절가'].includes(n) ? `<span style="color:#86efac">${n}</span>` : n; };
 const sgn = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
