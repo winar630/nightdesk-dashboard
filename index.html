@@ -750,7 +750,7 @@ function renderTape(d){
   const H = narrow ? 260 : 300;
   if (tab === 'd') { $('taper').textContent = '이평 5·20·60'; drawCandles($('cT'), h.candles, h, {H, label: c => c[0], entry: true, nx: narrow ? 4 : 6, show: narrow ? 45 : 70, ma: [[5, css('--text-primary')], [20, css('--c2')], [60, css('--c5')]]}); }
   else if (tab === 'm30') { $('taper').textContent = '이평 20·36·60·240 · 진입 표시'; drawCandles($('cT'), h.candles_30m, h, {H, label: c => c[0].slice(6), nx: 6, sep: c => c[0].slice(0,5), sepAxis: true, tight: true, show: narrow ? 39 : 65, ma: [[20, css('--c2')], [36, css('--c6')], [60, css('--c5')], [240, css('--text-primary'), 2.6]], marks: h.entries || []}); }
-  else { const n5 = Math.min(70, h.candles_5m.length); $('taper').textContent = '이평 20·60 · 최근 70봉';   // 12-01: 오늘 봉만이 아니라 늘 70봉 안팎(전날 이어서) drawCandles($('cT'), h.candles_5m, h, {H, label: c => c[0].slice(6), nx: narrow ? 5 : 8, tight: true, show: n5, ma: [[20, css('--c2')], [60, css('--c5')]]}); }
+  else { const n5 = Math.min(70, h.candles_5m.length); $('taper').textContent = '이평 20·60 · 최근 70봉';   /* 12-01: 오늘 봉만이 아니라 늘 70봉 안팎(전날 이어서) */ drawCandles($('cT'), h.candles_5m, h, {H, label: c => c[0].slice(6), nx: narrow ? 5 : 8, tight: true, show: n5, ma: [[20, css('--c2')], [60, css('--c5')]]}); }
   drawProfile($('cV'), h, H - 26);
 }
 function drawProfile(box, h, H){
