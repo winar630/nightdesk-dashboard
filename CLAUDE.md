@@ -17,6 +17,7 @@ GitHub Pages 정적 페이지. 빌드·테스트·린트 없음. `index.html`이
 ## 함정: index.html의 초장문 3줄 (전체 340KB 중 ≈258KB)
 - 51줄·163줄: 로고 base64가 CSS에 **두 번** 박혀 있다(각 ≈50KB).
 - 425줄: `const EMBED = {…}` 샘플 데이터(≈157KB).
+- 줄 번호는 수정하면 밀린다. 먼저 `awk 'length>2000{print NR}' index.html`로 긴 줄 위치를 확인한다.
 - 이 세 줄은 절대 읽지 않는다. 읽을 때는 `grep -n` 후 그 범위만, offset/limit으로 나눠 읽는다.
 
 ## 규칙
