@@ -1,0 +1,39 @@
+name: SOXL 리액터 갱신
+# 공개 저장소라 실행 시간 무료. Night Desk 규칙(비공개 engine·exec)은 실행할 때만 불러오고 여기 저장하지 않는다.
+on:
+  workflow_dispatch:                # cron-job.org 가 5분마다 부른다
+    inputs:
+      force: { description: "장 시간 밖에도 실행", type: boolean, default: false }
+  schedule:
+    - cron: "17,47 8-21 * * 1-5"    # 예비(GitHub 예약은 자주 건너뛰므로 보조용)
+permissions: { contents: write }
+concurrency: { group: soxl, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: 시간 확인
+        id: t
+        run: |
+          H=$(TZ=America/New_York date +%-H); D=$(TZ=America/New_York date +%u)
+          if [ "${{ inputs.force }}" = "true" ] || { [ "$D" -le 5 ] && [ "$H" -ge 4 ] && [ "$H" -lt 17 ]; }; then echo go=1 >> "$GITHUB_OUTPUT"; else echo "뉴욕 ${H}시 · 장 시간 밖이라 건너뜀"; fi
+      - if: steps.t.outputs.go
+        uses: actions/checkout@v4
+        with: { sparse-checkout: tools/soxl }
+      - if: steps.t.outputs.go
+        uses: actions/checkout@v4
+        with: { repository: winar630/nightdesk-engine, token: "${{ secrets.ND_PAT }}", path: _engine, sparse-checkout: nd }
+      - if: steps.t.outputs.go
+        uses: actions/checkout@v4
+        with: { repository: winar630/nightdesk-exec, token: "${{ secrets.ND_PAT }}", path: _exec, sparse-checkout: ndx }
+      - if: steps.t.outputs.go
+        name: 시세 받기·계산
+        env: { ND_ENGINE_SRC: _engine, ND_EXEC_SRC: _exec }
+        run: python3 tools/soxl/fetch.py raw.json && mkdir -p out && python3 tools/soxl/build.py raw.json out/data.json
+      - if: steps.t.outputs.go
+        name: soxl-live 가지에 올리기
+        run: |
+          cd out && git init -q -b soxl-live && git config user.name nightdesk-soxl && git config user.email nightdesk-soxl@users.noreply.github.com
+          git add data.json && git commit -qm "SOXL 시세 $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" soxl-live
